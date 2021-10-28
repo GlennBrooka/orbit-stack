@@ -131,7 +131,7 @@ library Lib_MerkleTrie {
             "Provided proof is invalid."
         );
 
-        bytes memory value = exists ? _getNodeValue(proof[pathLength - 1]) : bytes('');
+        bytes memory value = exists ? _getNodeValue(proof[pathLength - 1]) : bytes("");
 
         return (
             exists,
@@ -192,8 +192,8 @@ library Lib_MerkleTrie {
             bool _isFinalNode
         )
     {
-        // TODO: this is max length
-        _proof = new TrieNode[](16);
+        // TODO: is 9 okay max length?
+        _proof = new TrieNode[](9);
 
         uint256 pathLength = 0;
         bytes memory key = Lib_BytesUtils.toNibbles(_key);
@@ -205,10 +205,7 @@ library Lib_MerkleTrie {
         TrieNode memory currentNode;
 
         // Proof is top-down, so we start at the first element (root).
-        while (true) {
-            if (currentNodeID == bytes32(RLP_NULL)) {
-                break;
-            }
+        for (uint256 i = 0; i < _proof.length; i++) {
             if (currentNodeLength >= 32) {
                 currentNode = getTrieNode(trie, currentNodeID);
             } else {
@@ -243,7 +240,8 @@ library Lib_MerkleTrie {
 
             if (currentNode.decoded.length == BRANCH_NODE_LENGTH) {
                 if (currentKeyIndex == key.length) {
-                    // We've hit the end of the key, meaning the value should be within this branch node.
+                    // We've hit the end of the key
+                    // meaning the value should be within this branch node.
                     break;
                 } else {
                     // We're not at the end of the key yet.
@@ -276,9 +274,10 @@ library Lib_MerkleTrie {
                     currentNodeID = bytes32(RLP_NULL);
                     break;
                 } else if (prefix == PREFIX_EXTENSION_EVEN || prefix == PREFIX_EXTENSION_ODD) {
-                    if (sharedNibbleLength == 0) {
-                        // Our extension node doesn't share any part of our key.
-                        // We've hit the end of this path, updates will need to modify this extension.
+                    if (sharedNibbleLength != pathRemainder.length) {
+                        // Our extension node is not identical to the remainder.
+                        // We've hit the end of this path
+                        // updates will need to modify this extension.
                         currentNodeID = bytes32(RLP_NULL);
                         break;
                     } else {
@@ -300,7 +299,6 @@ library Lib_MerkleTrie {
         bool isFinalNode = currentNodeID == bytes32(RLP_NULL);
         return (_proof, pathLength, Lib_BytesUtils.slice(key, currentKeyIndex), isFinalNode);
     }
-
 
     /**
      * @notice Creates new nodes to support a k/v pair insertion into a given Merkle trie path.
@@ -341,7 +339,6 @@ library Lib_MerkleTrie {
 
         // solhint-disable-next-line max-line-length
         // Reference: https://github.com/ethereumjs/merkle-patricia-tree/blob/c0a10395aab37d42c175a47114ebfcbd7efcf059/src/baseTrie.ts#L294-L313
-        // TODO: do we need this?
         bool matchLeaf = false;
         if (lastNodeType == NodeType.LeafNode) {
             uint256 l = 0;
@@ -384,7 +381,8 @@ library Lib_MerkleTrie {
                 totalNewNodes += 1;
                 // Create a new leaf node, slicing our remainder since the first byte points
                 // to our branch node.
-                newNodes[totalNewNodes] = _makeLeafNode(Lib_BytesUtils.slice(keyRemainder, 1), _value);
+                newNodes[totalNewNodes] =
+                    _makeLeafNode(Lib_BytesUtils.slice(keyRemainder, 1), _value);
                 totalNewNodes += 1;
             }
         } else {
@@ -422,13 +420,23 @@ library Lib_MerkleTrie {
                 if (lastNodeType == NodeType.LeafNode) {
                     // We're dealing with a leaf node.
                     // We'll modify the key and insert the old leaf node into the branch index.
-                    TrieNode memory modifiedLastNode = _makeLeafNode(lastNodeKey, _getNodeValue(lastNode));
-                    newBranch = _editBranchIndex(newBranch, branchKey, _getNodeHash(modifiedLastNode.encoded));
+                    TrieNode memory modifiedLastNode =
+                        _makeLeafNode(lastNodeKey, _getNodeValue(lastNode));
+                    newBranch =
+                        _editBranchIndex(
+                                newBranch,
+                                branchKey,
+                                _getNodeHash(modifiedLastNode.encoded));
                 } else if (lastNodeKey.length != 0) {
                     // We're dealing with a shrinking extension node.
                     // We need to modify the node to decrease the size of the key.
-                    TrieNode memory modifiedLastNode = _makeExtensionNode(lastNodeKey, _getNodeValue(lastNode));
-                    newBranch = _editBranchIndex(newBranch, branchKey, _getNodeHash(modifiedLastNode.encoded));
+                    TrieNode memory modifiedLastNode =
+                        _makeExtensionNode(lastNodeKey, _getNodeValue(lastNode));
+                    newBranch =
+                        _editBranchIndex(
+                            newBranch,
+                            branchKey,
+                            _getNodeHash(modifiedLastNode.encoded));
                 } else {
                     // We're dealing with an unnecessary extension node.
                     // We're going to delete the node entirely.
@@ -500,11 +508,7 @@ library Lib_MerkleTrie {
             } else if (currentNodeType == NodeType.ExtensionNode) {
                 // Shift the key over to account for the nodes key.
                 bytes memory nodeKey = _getNodeKey(currentNode);
-
-                // this is likely wrong!
-                if (nodeKey.length < key.length) {
-                    key = Lib_BytesUtils.slice(key, 0, key.length - nodeKey.length);
-                }
+                key = Lib_BytesUtils.slice(key, 0, key.length - nodeKey.length);
 
                 // If this node is the last element in the path, it'll be correctly encoded
                 // and we can skip this part.
