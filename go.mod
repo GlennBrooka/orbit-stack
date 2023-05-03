@@ -1,4 +1,4 @@
-module cannon
+module github.com/ethereum-optimism/cannon
 
 go 1.20
 
@@ -6,7 +6,6 @@ require (
 	github.com/ethereum-optimism/cannon/preimage v0.0.0
 	github.com/ethereum/go-ethereum v1.11.5
 	github.com/stretchr/testify v1.8.2
-	github.com/unicorn-engine/unicorn v0.0.0-20230207094436-7b8c63dfe650
 	github.com/urfave/cli/v2 v2.25.3
 )
 
@@ -65,13 +64,3 @@ require (
 )
 
 replace github.com/ethereum-optimism/cannon/preimage v0.0.0 => ./preimage
-
-// We need to point to our local Unicorn clone for the shared object to be located correctly in all our Go commands.
-// See https://github.com/unicorn-engine/unicorn/blob/7b8c63dfe650b5d4d2bf684526161971925e6350/bindings/go/unicorn/unicorn.go#L11
-// The -L../../../ -lunicorn   points to the unicorn root directory relative to the unicorn Go bindings.
-// Run make libunicorn in the Cannon repo root to create this libunicorn.so dependency.
-//
-// If you are importing Cannon as a library you will need to also point it to a unicorn clone with a `replace`
-// in your `go.mod` (or `go.work`), or use `go build -ldflags="-L../path/to/my/unicorn/build -lunicorn`,
-// or simply have it installed globally so Go can find it. The `replace` here will be ignored as library-user.
-replace github.com/unicorn-engine/unicorn v0.0.0-20230207094436-7b8c63dfe650 => ./unicorn
