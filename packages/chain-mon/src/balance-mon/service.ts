@@ -6,9 +6,7 @@ import {
   validators,
 } from '@eth-optimism/common-ts'
 import { Provider } from '@ethersproject/abstract-provider'
-import { BigNumber, ethers } from 'ethers'
 
-import Safe from '../abi/IGnosisSafe.0.8.19.json'
 import { version } from '../../package.json'
 
 type BalanceMonOptions = {
@@ -18,12 +16,11 @@ type BalanceMonOptions = {
 
 type BalanceMonMetrics = {
   balances: Gauge
-  safeNonces: Gauge
   unexpectedRpcErrors: Counter
 }
 
 type BalanceMonState = {
-  accounts: Array<{ address: string; nickname: string; safe: boolean }>
+  accounts: Array<{ address: string; nickname: string }>
 }
 
 export class BalanceMonService extends BaseServiceV2<
@@ -55,11 +52,6 @@ export class BalanceMonService extends BaseServiceV2<
         balances: {
           type: Gauge,
           desc: 'Balances of addresses',
-          labels: ['address', 'nickname'],
-        },
-        safeNonces: {
-          type: Gauge,
-          desc: 'Safe nonce',
           labels: ['address', 'nickname'],
         },
         unexpectedRpcErrors: {
@@ -102,38 +94,6 @@ export class BalanceMonService extends BaseServiceV2<
           section: 'balances',
           name: 'getBalance',
         })
-      }
-
-      // Get the safe nonce to report
-      if (account.safe) {
-        try {
-          const safeContract = new ethers.Contract(
-            account.address,
-            Safe.abi,
-            this.options.rpc
-          )
-          const safeNonce = BigNumber.from(await safeContract.nonce())
-          this.logger.info(`got nonce`, {
-            address: account.address,
-            nickname: account.nickname,
-            nonce: safeNonce.toString(),
-          })
-
-          this.metrics.safeNonces.set(
-            { address: account.address, nickname: account.nickname },
-            parseInt(safeNonce.toString(), 10)
-          )
-        } catch (err) {
-          this.logger.info(`got unexpected RPC error`, {
-            section: 'safeNonce',
-            name: 'getSafeNonce',
-            err,
-          })
-          this.metrics.unexpectedRpcErrors.inc({
-            section: 'safeNonce',
-            name: 'getSafeNonce',
-          })
-        }
       }
     }
   }
